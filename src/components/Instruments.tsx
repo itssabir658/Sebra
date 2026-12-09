@@ -59,6 +59,7 @@ export function Instruments() {
     // lock() is fired by store transitions, not by components (§3.3).
     const unsubMode = sebraStore.subscribe((s) => s.viewMode, () => audio.lock());
     const unsubFocus = sebraStore.subscribe((s) => s.focusedCardId, () => audio.lock());
+    const unsubDive = sebraStore.subscribe((s) => s.diving, (d) => d && audio.lock());
 
     const drone = () => audio.updateDrone(sebraStore.getState().scrollVelocity);
     gsap.ticker.add(drone);
@@ -68,6 +69,7 @@ export function Instruments() {
       unsubAudio();
       unsubMode();
       unsubFocus();
+      unsubDive();
       document.removeEventListener('click', onClick);
       window.removeEventListener('pointerdown', unlock, { capture: true });
       window.removeEventListener('keydown', unlock, { capture: true });

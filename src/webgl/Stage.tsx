@@ -7,7 +7,20 @@ import { prewarm } from '@/webgl/utils/prewarm';
 import { sebraStore } from '@/store/sebra';
 import { useIsTouch } from '@/hooks/useIsTouch';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { bump } from '@/lib/debug';
+import { DEBUG, bump, debugBag } from '@/lib/debug';
+
+/** Debug: keep the compiled-program count current so the checkpoint can detect late compiles. */
+function ProgramCounter() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const bag = debugBag();
+      if (bag && sebraStore.getState().sceneReady) bag.programs = gl.info.programs?.length ?? 0;
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [gl]);
+  return null;
+}
 
 /** Pause rendering while the tab is hidden (§2.3). */
 function VisibilityGate() {
@@ -30,7 +43,10 @@ function Prewarm() {
     setBootProgress(60);
     prewarm(gl, scene, camera);
     setBootProgress(90);
+    // Report ready only after a real frame has rendered with every program compiled.
     const id = requestAnimationFrame(() => {
+      const bag = debugBag();
+      if (bag) bag.programs = gl.info.programs?.length ?? 0;
       setBootProgress(100);
       setSceneReady(true);
     });
@@ -66,9 +82,10 @@ export default function Stage() {
         eventPrefix="client"
       >
         <color attach="background" args={[palette.obsidian]} />
-        <SceneDirector reducedMotion={reducedMotion} />
+        <SceneDirector reducedMotion={reducedMotion} compact={isTouch} />
         <Prewarm />
         <VisibilityGate />
+        {DEBUG ? <ProgramCounter /> : null}
       </Canvas>
     </div>
   );

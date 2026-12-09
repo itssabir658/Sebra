@@ -6,6 +6,7 @@ import { MonoLabel } from '@/components/ui/MonoLabel';
 import { SoundToggle } from '@/components/hud/SoundToggle';
 import { Cursor } from '@/components/hud/Cursor';
 import { DebugReadout } from '@/components/hud/DebugReadout';
+import { Preloader } from '@/components/hud/Preloader';
 import { navigation } from '@/content/navigation';
 import { useSebra } from '@/store/sebra';
 import { bump } from '@/lib/debug';
@@ -49,6 +50,7 @@ export function Hud() {
       <div className="absolute bottom-5 left-5 md:bottom-8 md:left-8">
         <MonoLabel>SEBRA // OPERATIONAL COMPRESSION</MonoLabel>
       </div>
+      <Preloader />
       <Cursor />
       <DebugReadout />
     </div>

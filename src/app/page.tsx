@@ -1,6 +1,13 @@
-import { CalibrationPage } from '@/components/sections/CalibrationPage';
-import { calibration } from '@/content/calibration';
+import { ThresholdHero } from '@/components/sections/ThresholdHero';
+import { CompressionSchematic } from '@/components/sections/CompressionSchematic';
+import { ThresholdClosing } from '@/components/sections/ThresholdClosing';
 
 export default function ThresholdPage() {
-  return <CalibrationPage {...calibration.threshold} />;
+  return (
+    <>
+      <ThresholdHero />
+      <CompressionSchematic />
+      <ThresholdClosing />
+    </>
+  );
 }

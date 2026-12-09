@@ -19,5 +19,7 @@ export const hairlineFragment = /* glsl */ `
     // Distance falloff keeps far geometry quieter than near geometry.
     float fog = 1.0 - smoothstep(uFogNear, uFogFar, vDepth);
     gl_FragColor = vec4(uColor, uOpacity * uFade * fog);
+    // Uniform colors are linear (THREE.Color); encode to the sRGB output like built-in materials.
+    #include <colorspace_fragment>
   }
 `;

@@ -156,12 +156,13 @@ function Reticle() {
           ref={(el) => {
             brackets.current[i] = el;
           }}
-          className={`pointer-events-none fixed top-0 left-0 size-2 border-ink will-change-transform ${sides}`}
+          className={`pointer-events-none fixed top-0 left-0 z-30 size-2 border-ink will-change-transform ${sides}`}
+          style={{ transform: 'translate3d(-100px,-100px,0)' }}
         />
       ))}
       <div
         ref={root}
-        className="pointer-events-none fixed top-0 left-0 opacity-0 will-change-transform"
+        className="pointer-events-none fixed top-0 left-0 z-30 opacity-0 will-change-transform"
         style={{ transform: 'translate3d(-100px,-100px,0)' }}
       >
         {/* Crosshair: four 1px arms with a center gap, plus a 3px signal dot. */}

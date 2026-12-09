@@ -2,7 +2,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { useSceneMaterials } from '@/webgl/scenes/useSceneFade';
-import type { SceneHandle } from '@/webgl/scenes/types';
+import type { SceneHandle, SceneProps } from '@/webgl/scenes/types';
 import { gridSegments } from '@/webgl/utils/geometry';
 import '@/webgl/materials/HairlineMaterial';
 
@@ -10,7 +10,7 @@ import '@/webgl/materials/HairlineMaterial';
  * Phase 1 placeholder for the blueprint CAD grid (§4.3 state 3): minor/major hairline
  * grid on the floor plane. Phase 3 adds CSS-matched camera, depth markers and ticks.
  */
-export const BlueprintGridScene = forwardRef<SceneHandle>(function BlueprintGridScene(_, ref) {
+export const BlueprintGridScene = forwardRef<SceneHandle, SceneProps>(function BlueprintGridScene(_, ref) {
   const group = useRef<THREE.Group>(null);
   const { mats, register } = useSceneMaterials();
   useImperativeHandle(ref, () => ({ group, materials: mats }), [mats]);
