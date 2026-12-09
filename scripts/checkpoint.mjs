@@ -1,4 +1,4 @@
-// Phase 1 + 2 checkpoints (CLAUDE.md §5). Run against a build made with NEXT_PUBLIC_SEBRA_DEBUG=1:
+// Phase 1–3 checkpoints (CLAUDE.md §5). Run against a build made with NEXT_PUBLIC_SEBRA_DEBUG=1:
 //   NEXT_PUBLIC_SEBRA_DEBUG=1 npm run build && npm start -- -p 3100 &
 //   BASE_URL=http://localhost:3100 npm run checkpoint
 // Optional: CHROME_PATH=/path/to/chrome (e.g. Edge on Windows), SHOTS_DIR=./checkpoint
@@ -126,13 +126,109 @@ await page.waitForFunction(() => window.__SEBRA_STORE__.getState().currentRoute 
 await page.waitForTimeout(1200);
 const audioState = await page.evaluate(() => document.querySelector('[data-sebra-debug]')?.textContent ?? '');
 check('audio context running after first click', /AUDIO\s+running/.test(audioState));
-await page.getByRole('button', { name: /BLUEPRINT/ }).click();
-await page.waitForTimeout(1600);
-check('viewMode transition', (await st()).mode === 'blueprint');
-await page.mouse.move(720, 450);
-await page.getByRole('button', { name: /EDITORIAL/ }).hover();
-await page.waitForTimeout(600);
+
+// ---- Phase 3: /systems runway ----
+const align = (label) =>
+  page.evaluate(() => {
+    const rw = window.__SEBRA_STORE__.getState().runway;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    let worst = 0;
+    let n = 0;
+    for (const el of document.querySelectorAll('[data-reg]')) {
+      const r = el.getBoundingClientRect();
+      if (r.left < 0 || r.left > w || r.top < 0 || r.top > h) continue;
+      const dx = (el.dataset.regSide === 'l' ? -1 : 1) * (rw.colWidth / 2 + 64);
+      const q = window.__SEBRA_PROJECT__(dx, Number(el.dataset.regV));
+      worst = Math.max(worst, Math.abs(q.x - r.left), Math.abs(q.y - r.top));
+      n++;
+    }
+    return { worst, n };
+  }).then((r) => {
+    check(`DOM ⇄ WebGL grid aligned ≤1px (${label})`, r.n > 0 && r.worst <= 1, `${r.n} anchors, worst ${r.worst.toFixed(2)}px`);
+  });
+
+check('constellation is the default state', (await st()).mode === 'constellation');
+await page.waitForTimeout(1200);
+const labels = await page.evaluate(
+  () => [...document.querySelectorAll('div.mono')].filter((d) => /NODES/.test(d.textContent) && getComputedStyle(d).visibility === 'visible' && Number(d.style.opacity) > 0.3).length,
+);
+check('constellation shows 5 pillar labels', labels === 5, `${labels}`);
+await page.screenshot({ path: `${SHOTS}/systems-constellation.png` });
+
+// Rail click in constellation: camera zoom into cluster 03, then editorial at pillar 03
+await page.click('[data-rail-item="03"]');
+await page.waitForTimeout(300);
+check('rail click starts a cluster zoom', (await page.evaluate(() => window.__SEBRA_STORE__.getState().zoomPillar)) === '03');
+await page.waitForFunction(() => window.__SEBRA_STORE__.getState().viewMode === 'editorial', null, { timeout: 4000 });
+await page.waitForTimeout(800);
+const z = await page.evaluate(() => {
+  const s = window.__SEBRA_STORE__.getState();
+  const o = s.runway.openers.find((x) => x.id === '03');
+  return { active: s.activePillar, scroll: window.scrollY, target: o.v - 96 };
+});
+check('zoom lands in editorial on pillar 03', z.active === '03' && Math.abs(z.scroll - z.target) < 4, JSON.stringify(z));
+await align('editorial');
+
+// Blueprint tilt
+await page.getByRole('button', { name: /BLUEPRINT MODE/ }).click();
+await page.waitForTimeout(1800);
+check('viewMode transition to blueprint', (await st()).mode === 'blueprint');
+const enteredAt = await page.evaluate(() => window.scrollY);
+await align('blueprint, at rest');
+for (let i = 0; i < 4; i++) {
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(16);
+}
+await align('blueprint, mid-scroll');
+await page.waitForTimeout(1200);
+await align('blueprint, after scroll');
+const leaders = await page.evaluate(() => [...document.querySelectorAll('[data-leader-lines] path')].filter((p) => p.getAttribute('d')).length);
+check('leader lines drawn from rail', leaders > 0, `${leaders} paths`);
 await page.screenshot({ path: `${SHOTS}/systems-blueprint.png` });
+
+// Viewport resize keeps alignment
+await page.setViewportSize({ width: 1100, height: 760 });
+await page.waitForTimeout(900);
+await align('blueprint, 1100×760');
+await page.setViewportSize({ width: 1440, height: 900 });
+await page.waitForTimeout(900);
+
+// Toggle both directions mid-scroll without drift
+const s1y = await page.evaluate(() => window.scrollY);
+await page.getByRole('button', { name: /EXIT BLUEPRINT/ }).click();
+await page.waitForTimeout(700);
+await align('editorial, mid-toggle');
+await page.waitForTimeout(1100);
+await page.getByRole('button', { name: /BLUEPRINT MODE/ }).click();
+await page.waitForTimeout(1800);
+const s2y = await page.evaluate(() => window.scrollY);
+check('toggle both ways keeps scroll position (no drift)', Math.abs(s2y - s1y) < 1, `${s1y} → ${s2y} (blueprint entered at ${enteredAt})`);
+await align('blueprint, after round-trip toggle');
+
+// Card snap inspection
+const cardId = await page.evaluate(() => {
+  for (const el of document.querySelectorAll('[data-card]')) {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (cx > 0 && cx < innerWidth && cy > 120 && cy < innerHeight - 120) return el.dataset.card;
+  }
+  return null;
+});
+if (cardId) {
+  const box = await page.locator(`[data-card="${cardId}"]`).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(1200);
+  const insp = await page.evaluate(() => ({ id: window.__SEBRA_STORE__.getState().focusedCardId, panel: !!document.querySelector('[data-inspector]') }));
+  check('card click snaps it up for inspection', insp.id === cardId && insp.panel, JSON.stringify(insp));
+  await page.screenshot({ path: `${SHOTS}/systems-inspect.png` });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(900);
+  const closed = await page.evaluate(() => ({ id: window.__SEBRA_STORE__.getState().focusedCardId, panel: !!document.querySelector('[data-inspector]') }));
+  check('Esc reverses inspection', closed.id === null && !closed.panel);
+} else check('card click snaps it up for inspection', false, 'no visible card');
+check('no shader programs compiled after runway use', (await dbg()).programs === programsAtBoot, `${programsAtBoot} → ${(await dbg()).programs}`);
 
 const p0 = await dbg();
 check('stage still mounted once at end', p0.stageMounts === 1);
@@ -144,6 +240,9 @@ await mobile.goto(BASE + '/systems', { waitUntil: 'networkidle' });
 await waitBoot(mobile);
 const reticle = await mobile.evaluate(() => document.documentElement.classList.contains('has-reticle'));
 check('mobile: custom cursor disabled', !reticle);
+await mobile.getByRole('button', { name: /READ INDEX/ }).click();
+await mobile.waitForTimeout(800);
+check('mobile: blueprint toggle hidden', (await mobile.getByRole('button', { name: /BLUEPRINT MODE/ }).count()) === 0);
 await mobile.screenshot({ path: `${SHOTS}/mobile-systems.png` });
 
 // Reduced motion: boot still completes, dive is an instant route change
