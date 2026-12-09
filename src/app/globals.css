@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/*
+ * SEBRA design tokens (CLAUDE.md §1.2). Single source of truth.
+ * src/webgl/utils/palette.ts mirrors the solid colors for shaders;
+ * `npm run check:palette` fails if the two drift apart.
+ */
+@theme {
+  --color-*: initial;
+  --color-obsidian: #060608;
+  --color-carbon: #0d0e12;
+  --color-carbon-2: #0f1015;
+  --color-carbon-3: #111217;
+  --color-carbon-4: #0e1014;
+  --color-carbon-5: #121318;
+  --color-hairline: rgba(255, 255, 255, 0.06);
+  --color-hairline-strong: rgba(255, 255, 255, 0.12);
+  --color-ink: #eae8e3;
+  --color-slate: #686c75;
+  --color-signal: #c4d4e0;
+  --color-transparent: transparent;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-*: initial;
+
+  /* Fluid type scale (§1.4) */
+  --text-mono-xs: 10px;
+  --text-mono-sm: 12px;
+  --text-body: clamp(15px, 0.9rem + 0.15vw, 17px);
+  --text-lead: clamp(20px, 1.1rem + 0.4vw, 24px);
+  --text-h3: clamp(28px, 1.5rem + 0.8vw, 36px);
+  --text-h2: clamp(44px, 2.2rem + 1.8vw, 64px);
+  --text-display: clamp(72px, 3rem + 7vw, 160px);
+
+  --tracking-display: -0.03em;
+  --tracking-body: -0.01em;
+  --tracking-mono: 0.04em;
+
+  /* Motion presets (§3.1) mirrored in src/lib/gsap.ts */
+  --ease-out-4: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-obsidian);
+    color: var(--color-ink);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    letter-spacing: var(--tracking-body);
+    line-height: 1.45;
+    background: var(--color-obsidian);
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-obsidian);
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-signal);
+    outline-offset: 3px;
+  }
+}
+
+@utility mono {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-mono);
+  line-height: 1.3;
+}
+
+@utility display {
+  letter-spacing: var(--tracking-display);
+  line-height: 0.95;
+}
+
+/* Native cursor hidden only while the reticle is live on a fine pointer (§3.2). */
+@media (pointer: fine) {
+  html.has-reticle,
+  html.has-reticle * {
+    cursor: none !important;
+  }
+}
+
+/* Lenis (§3.1) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
