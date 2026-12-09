@@ -136,6 +136,8 @@ interface SebraState {
   audioEnabled: boolean;
   bootProgress: number;              // 0..100, preloader only
   sceneReady: boolean;
+  bootComplete: boolean;             // preloader finished (Phase 2): triggers wordmark reveal
+  diving: boolean;                   // threshold → systems camera dive in progress (Phase 2)
   // Transient (written every frame; NEVER selected in React components)
   scrollProgress: number;            // 0..1 for the current route
   scrollVelocity: number;            // Lenis velocity, damped
@@ -269,6 +271,7 @@ Automated: build with `NEXT_PUBLIC_SEBRA_DEBUG=1`, `npm start -- -p 3100`, then 
 **Phase 2 — Threshold Hero & Preloader**
 Boot sequence `SEBRA // 00—100%` tied to real pre-warm, monolith + wireframe ghost, masked wordmark reveal, headline, compression schematic, entry transition.
 ✔ Checkpoint: no shader compile hitch after boot; hero holds 60fps; reduced-motion path works.
+Implementation notes: boot progress = fonts (20%) + stage mount / `gl.compile` / first frame (80%); a 3.2s failsafe dismisses the preloader if WebGL never reports ready. Custom shaders end with `#include <colorspace_fragment>` so uniform colors match the CSS tokens. The dive: `EnterSystems` sets `diving`; `SceneDirector` owns the camera timeline, `PageFrame` owns the DOM fade + Lenis stop/start, `RouteSync` clears `diving` when the destination mounts. `npm run checkpoint` also asserts the compiled-program count does not grow after boot.
 
 **Phase 3 — `/systems` Runway**
 Constellation scene, left rail, editorial layout, `[ BLUEPRINT MODE ]` tilt timeline, CSS ⇄ WebGL grid sync, depth markers + ticks, flanking schematics, per-pillar openers, leader lines, card snap inspection.

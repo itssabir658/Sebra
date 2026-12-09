@@ -5,6 +5,7 @@ import { StageMount } from '@/webgl/StageMount';
 import { Hud } from '@/components/hud/Hud';
 import { RouteSync } from '@/components/RouteSync';
 import { Instruments } from '@/components/Instruments';
+import { PageFrame } from '@/components/PageFrame';
 import './globals.css';
 
 const geist = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RouteSync />
         </Suspense>
         <Instruments />
-        <main className="relative z-[5]">{children}</main>
+        <PageFrame>{children}</PageFrame>
         <Hud />
       </body>
     </html>

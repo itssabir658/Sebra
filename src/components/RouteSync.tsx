@@ -15,6 +15,8 @@ export function RouteSync() {
       return;
     }
     resetScroll();
+    // A dive (threshold → systems) completes once the destination route is mounted.
+    if (sebraStore.getState().diving) sebraStore.getState().setDiving(false);
   }, [pathname]);
   return null;
 }

@@ -19,6 +19,8 @@ export interface SebraState {
   audioEnabled: boolean;
   bootProgress: number;
   sceneReady: boolean;
+  bootComplete: boolean; // preloader finished and dismissed
+  diving: boolean; // threshold → systems camera dive in progress
   // Transient (never select these in React)
   scrollProgress: number;
   scrollVelocity: number;
@@ -32,6 +34,8 @@ export interface SebraState {
   setAudioEnabled(on: boolean): void;
   setBootProgress(p: number): void;
   setSceneReady(ready: boolean): void;
+  setBootComplete(): void;
+  setDiving(diving: boolean): void;
 }
 
 export const sebraStore = createStore<SebraState>()(
@@ -43,6 +47,8 @@ export const sebraStore = createStore<SebraState>()(
     audioEnabled: true,
     bootProgress: 0,
     sceneReady: false,
+    bootComplete: false,
+    diving: false,
 
     scrollProgress: 0,
     scrollVelocity: 0,
@@ -57,6 +63,8 @@ export const sebraStore = createStore<SebraState>()(
     setAudioEnabled: (audioEnabled) => set({ audioEnabled }),
     setBootProgress: (bootProgress) => set({ bootProgress: Math.max(0, Math.min(100, bootProgress)) }),
     setSceneReady: (sceneReady) => set({ sceneReady }),
+    setBootComplete: () => set({ bootComplete: true }),
+    setDiving: (diving) => set({ diving }),
   })),
 );
 

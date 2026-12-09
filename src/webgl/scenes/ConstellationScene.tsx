@@ -2,7 +2,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { useSceneMaterials } from '@/webgl/scenes/useSceneFade';
-import type { SceneHandle } from '@/webgl/scenes/types';
+import type { SceneHandle, SceneProps } from '@/webgl/scenes/types';
 import { crossMarks } from '@/webgl/utils/geometry';
 import '@/webgl/materials/HairlineMaterial';
 
@@ -10,7 +10,7 @@ import '@/webgl/materials/HairlineMaterial';
  * Phase 1 placeholder for the Constellation (§4.3 state 1): five registration marks
  * where the pillar clusters will sit. Phase 3 builds the node network.
  */
-export const ConstellationScene = forwardRef<SceneHandle>(function ConstellationScene(_, ref) {
+export const ConstellationScene = forwardRef<SceneHandle, SceneProps>(function ConstellationScene(_, ref) {
   const group = useRef<THREE.Group>(null);
   const { mats, register } = useSceneMaterials();
   useImperativeHandle(ref, () => ({ group, materials: mats }), [mats]);
