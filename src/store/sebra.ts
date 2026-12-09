@@ -1,0 +1,89 @@
+import { createStore } from 'zustand/vanilla';
+import { subscribeWithSelector } from 'zustand/middleware';
+import { useStore } from 'zustand';
+import type { PillarId, ViewMode } from '@/types/sebra';
+
+/**
+ * The one Zustand store (CLAUDE.md §2.2) and the only bridge between DOM and WebGL.
+ *
+ * Discrete fields may be selected in React with `useSebra`.
+ * Transient fields (scroll*, cursor*) are written every frame and must only be read
+ * via `sebraStore.getState()` inside rAF / useFrame / gsap.ticker callbacks.
+ */
+export interface SebraState {
+  // Discrete
+  currentRoute: string;
+  activePillar: PillarId | null;
+  viewMode: ViewMode;
+  focusedCardId: string | null;
+  audioEnabled: boolean;
+  bootProgress: number;
+  sceneReady: boolean;
+  // Transient (never select these in React)
+  scrollProgress: number;
+  scrollVelocity: number;
+  cursorPosition: { x: number; y: number; nx: number; ny: number };
+  // Actions
+  setRoute(route: string): void;
+  setViewMode(m: ViewMode): void;
+  setActivePillar(p: PillarId | null): void;
+  focusCard(id: string | null): void;
+  toggleAudio(): void;
+  setAudioEnabled(on: boolean): void;
+  setBootProgress(p: number): void;
+  setSceneReady(ready: boolean): void;
+}
+
+export const sebraStore = createStore<SebraState>()(
+  subscribeWithSelector((set) => ({
+    currentRoute: '/',
+    activePillar: null,
+    viewMode: 'constellation',
+    focusedCardId: null,
+    audioEnabled: true,
+    bootProgress: 0,
+    sceneReady: false,
+
+    scrollProgress: 0,
+    scrollVelocity: 0,
+    // Stable object, mutated in place by the single pointer producer.
+    cursorPosition: { x: 0, y: 0, nx: 0, ny: 0 },
+
+    setRoute: (currentRoute) => set({ currentRoute }),
+    setViewMode: (viewMode) => set({ viewMode }),
+    setActivePillar: (activePillar) => set({ activePillar }),
+    focusCard: (focusedCardId) => set({ focusedCardId }),
+    toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
+    setAudioEnabled: (audioEnabled) => set({ audioEnabled }),
+    setBootProgress: (bootProgress) => set({ bootProgress: Math.max(0, Math.min(100, bootProgress)) }),
+    setSceneReady: (sceneReady) => set({ sceneReady }),
+  })),
+);
+
+type TransientKey = 'scrollProgress' | 'scrollVelocity' | 'cursorPosition';
+type DiscreteState = Omit<SebraState, TransientKey>;
+
+/**
+ * React hook for discrete fields only. The selector receives a state type without the
+ * transient fields, so `useSebra(s => s.scrollProgress)` is a type error.
+ */
+export function useSebra<T>(selector: (s: DiscreteState) => T): T {
+  return useStore(sebraStore, selector as (s: SebraState) => T);
+}
+
+/** Write the transient scroll fields (Lenis is the only producer). */
+export function writeScroll(progress: number, velocity: number) {
+  // Direct mutation: transient fields notify no React subscribers.
+  const s = sebraStore.getState();
+  s.scrollProgress = progress;
+  s.scrollVelocity = velocity;
+}
+
+/** Write the transient cursor fields in place (the pointer listener is the only producer). */
+export function writeCursor(x: number, y: number, w: number, h: number) {
+  const c = sebraStore.getState().cursorPosition;
+  c.x = x;
+  c.y = y;
+  c.nx = (x / w) * 2 - 1;
+  c.ny = -((y / h) * 2 - 1);
+}
