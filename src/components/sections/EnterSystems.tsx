@@ -23,6 +23,7 @@ export function EnterSystems() {
     e.preventDefault();
     const s = sebraStore.getState();
     if (s.diving) return;
+    s.setViewMode('constellation'); // the dive resolves into the constellation
     if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
       router.push(href);
       return;

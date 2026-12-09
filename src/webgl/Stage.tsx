@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, advance, useThree } from '@react-three/fiber';
+import { gsap } from '@/lib/gsap';
 import { SceneDirector } from '@/webgl/SceneDirector';
 import { palette } from '@/webgl/utils/palette';
 import { prewarm } from '@/webgl/utils/prewarm';
@@ -22,14 +23,19 @@ function ProgramCounter() {
   return null;
 }
 
-/** Pause rendering while the tab is hidden (§2.3). */
-function VisibilityGate() {
-  const setFrameloop = useThree((s) => s.setFrameloop);
+/**
+ * The canvas renders from gsap.ticker, after Lenis has written the scroll position for
+ * the frame, so the DOM runway and the WebGL floor always use the same inputs (§4.3).
+ * Paused while the tab is hidden (§2.3).
+ */
+function TickerLoop() {
   useEffect(() => {
-    const onVis = () => setFrameloop(document.hidden ? 'never' : 'always');
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [setFrameloop]);
+    const tick = (time: number) => {
+      if (!document.hidden) advance(time * 1000);
+    };
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, []);
   return null;
 }
 
@@ -72,9 +78,10 @@ export default function Stage() {
   }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+    <div aria-hidden data-stage-root className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <Canvas
         flat
+        frameloop="never"
         dpr={isTouch ? 1 : [1, 1.5]}
         gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
         camera={{ fov: 35, position: [0, 0, 12], near: 0.1, far: 200 }}
@@ -84,7 +91,7 @@ export default function Stage() {
         <color attach="background" args={[palette.obsidian]} />
         <SceneDirector reducedMotion={reducedMotion} compact={isTouch} />
         <Prewarm />
-        <VisibilityGate />
+        <TickerLoop />
         {DEBUG ? <ProgramCounter /> : null}
       </Canvas>
     </div>

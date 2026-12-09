@@ -138,10 +138,12 @@ interface SebraState {
   sceneReady: boolean;
   bootComplete: boolean;             // preloader finished (Phase 2): triggers wordmark reveal
   diving: boolean;                   // threshold → systems camera dive in progress (Phase 2)
+  zoomPillar: PillarId | null;       // constellation → pillar camera zoom in progress (Phase 3)
   // Transient (written every frame; NEVER selected in React components)
   scrollProgress: number;            // 0..1 for the current route
   scrollVelocity: number;            // Lenis velocity, damped
   cursorPosition: { x: number; y: number; nx: number; ny: number }; // px + NDC, mutated in place
+  runway: { t; height; colWidth; openers; version }; // tilt (tweened by runway/) + measured layout (Phase 3)
   // Actions
   setViewMode(m: ViewMode): void;
   setActivePillar(p: PillarId | null): void;
@@ -276,6 +278,7 @@ Implementation notes: boot progress = fonts (20%) + stage mount / `gl.compile` /
 **Phase 3 — `/systems` Runway**
 Constellation scene, left rail, editorial layout, `[ BLUEPRINT MODE ]` tilt timeline, CSS ⇄ WebGL grid sync, depth markers + ticks, flanking schematics, per-pillar openers, leader lines, card snap inspection.
 ✔ Checkpoint: DOM cards and WebGL grid stay aligned within 1px across viewport sizes and during scroll; toggle in both directions mid-scroll without drift.
+Implementation notes: the runway column is `position:fixed` inside a `perspective:1400px` stage and is moved by `translateY(-scrollY)` in every state, with a spacer giving Lenis a normal document height. `src/lib/runway.ts` is the single pose function (tilt `t` → angle / scale / pivot / z) used by both the DOM column and `BlueprintGridScene`, which rebuilds the same transform as `T·Rx·S` + `T(scroll)` in px × `K`. The canvas runs `frameloop="never"` and is advanced from `gsap.ticker` after Lenis, so both layers read the same `scrollY` in the same frame. The tonal shift per pillar is drawn on the WebGL floor (sections stay transparent so the grid shows through). Constellation labels use drei `<Html portal>` into `[data-stage-root]` (R3F's `eventSource` is `<body>`, which React would reconcile). Hairline fog uses per-fragment depth (`1/gl_FragCoord.w`). `npm run checkpoint` projects `data-reg` anchors through the WebGL camera (`window.__SEBRA_PROJECT__`) and asserts ≤1px error at rest, mid-scroll, after resize and after round-trip toggles.
 
 **Phase 4 — `/work`, Intake, Mobile, Perf**
 Dossiers on the runway engine, `/work/[slug]`, Diagnostic Intake terminal + dispatch, touch fallbacks, 60fps performance pass, metadata/OG, accessibility pass (focus states, keyboard nav for rail/toggle/cards, `aria-live` for telemetry off).

@@ -21,10 +21,13 @@ export interface SebraState {
   sceneReady: boolean;
   bootComplete: boolean; // preloader finished and dismissed
   diving: boolean; // threshold → systems camera dive in progress
+  zoomPillar: PillarId | null; // constellation → editorial camera zoom target
   // Transient (never select these in React)
   scrollProgress: number;
   scrollVelocity: number;
   cursorPosition: { x: number; y: number; nx: number; ny: number };
+  /** Runway tilt + layout. `t` is tweened by the runway DOM timeline; layout is measured by Runway. */
+  runway: RunwayState;
   // Actions
   setRoute(route: string): void;
   setViewMode(m: ViewMode): void;
@@ -36,6 +39,16 @@ export interface SebraState {
   setSceneReady(ready: boolean): void;
   setBootComplete(): void;
   setDiving(diving: boolean): void;
+  zoomToPillar(id: PillarId): void;
+  finishZoom(): void;
+}
+
+export interface RunwayState {
+  t: number; // 0 flat editorial … 1 tilted blueprint
+  height: number; // column height, px
+  colWidth: number; // content column width, px
+  openers: { id: PillarId; v: number }[]; // pillar opener offsets from column top
+  version: number; // bumps when layout is re-measured
 }
 
 export const sebraStore = createStore<SebraState>()(
@@ -49,11 +62,13 @@ export const sebraStore = createStore<SebraState>()(
     sceneReady: false,
     bootComplete: false,
     diving: false,
+    zoomPillar: null,
 
     scrollProgress: 0,
     scrollVelocity: 0,
     // Stable object, mutated in place by the single pointer producer.
     cursorPosition: { x: 0, y: 0, nx: 0, ny: 0 },
+    runway: { t: 0, height: 0, colWidth: 720, openers: [], version: 0 },
 
     setRoute: (currentRoute) => set({ currentRoute }),
     setViewMode: (viewMode) => set({ viewMode }),
@@ -65,10 +80,12 @@ export const sebraStore = createStore<SebraState>()(
     setSceneReady: (sceneReady) => set({ sceneReady }),
     setBootComplete: () => set({ bootComplete: true }),
     setDiving: (diving) => set({ diving }),
+    zoomToPillar: (id) => set({ zoomPillar: id, activePillar: id }),
+    finishZoom: () => set({ zoomPillar: null, viewMode: 'editorial' }),
   })),
 );
 
-type TransientKey = 'scrollProgress' | 'scrollVelocity' | 'cursorPosition';
+type TransientKey = 'scrollProgress' | 'scrollVelocity' | 'cursorPosition' | 'runway';
 type DiscreteState = Omit<SebraState, TransientKey>;
 
 /**
