@@ -84,7 +84,12 @@ export function CardInspector() {
     closing.current = true;
     const reduced = instant || window.matchMedia(REDUCED_MOTION_QUERY).matches;
     const finish = () => {
-      if (source.current) source.current.style.visibility = '';
+      if (source.current) {
+        source.current.style.visibility = '';
+        // Hand focus back to the card it came from (focusable while in blueprint mode).
+        const held = document.activeElement;
+        if (!held || held === document.body || panel.current?.contains(held)) source.current.focus({ preventScroll: true });
+      }
       source.current = null;
       setCard(null);
       sebraStore.getState().focusCard(null);
@@ -97,7 +102,14 @@ export function CardInspector() {
 
   useEffect(() => {
     if (!card) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+      // The dialog has one control, so Tab stays on it.
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        panel.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,12 +122,12 @@ export function CardInspector() {
       <div
         ref={panel}
         data-inspector={card.id}
-        className="pointer-events-auto relative w-[min(560px,90vw)] border border-hairline-strong bg-carbon p-8"
+        className="pointer-events-auto relative w-[min(560px,90vw)] border border-hairline-strong bg-plate p-8"
       >
         <p className="mono text-mono-xs text-slate">{`${card.pillar.id} // ${card.pillar.title}`}</p>
         <p className="mono mt-6 text-mono-xs text-slate">{card.id.replace('-', '.')}</p>
-        <h3 className="mt-3 text-h3 font-medium tracking-[-0.02em] text-ink">{card.title}</h3>
-        <p className="mt-4 text-lead text-slate">{card.body}</p>
+        <h3 className="heading-3 mt-3 text-ink">{card.title}</h3>
+        <p className="lead mt-4 text-mist">{card.body}</p>
         <ul className="mono mt-8 grid grid-cols-3 gap-2 border-t border-hairline pt-4 text-mono-xs text-ink">
           {card.spec.map((s) => (
             <li key={s}>{s}</li>

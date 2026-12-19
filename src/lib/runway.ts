@@ -6,6 +6,10 @@ import { lerp } from '@/lib/math';
  * (window.scrollY + the tweened tilt `t`), so they cannot drift apart.
  */
 export const PERSPECTIVE = 1400; // CSS px
+
+/** Routes that run on the runway engine (§4.3). Everything else is an editorial sheet. */
+export const isRunwayRoute = (route: string) => route.startsWith('/systems');
+
 export const TILT_DEG = 55;
 export const TILT_SCALE = 0.6;
 export const PIVOT_Y = 0.3; // pivot height in blueprint, fraction of viewport height

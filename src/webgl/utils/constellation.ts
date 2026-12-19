@@ -2,6 +2,9 @@
  * Procedural pillar clusters (§4.3 state 1), shared by the Constellation scene and the
  * runway's per-pillar mini constellations. Deterministic: same input, same geometry.
  */
+import { HALF_HEIGHT } from '@/lib/freeCamera';
+import { CLUSTER_SCALE, COLUMN_BOTTOM, COLUMN_TOP, PENTAGON, type ConstellationFrame } from '@/lib/constellation';
+
 export type Vec3 = [number, number, number];
 
 function rng(seed: number) {
@@ -46,14 +49,31 @@ export function buildCluster(count: number, seed: number): ClusterGeometry {
   return { nodes, edges };
 }
 
-/** Pillar cluster centers on a tilted pentagon. */
-export function clusterCenters(n: number): Vec3[] {
-  const out: Vec3[] = [];
+export interface ClusterPlace {
+  at: Vec3; // centre, in the scene group's local space
+  label: 1 | -1; // label above or below the cluster
+}
+
+/**
+ * Where each pillar cluster stands for a frame (§4.3 state 1, lib/constellation.ts).
+ * The column and the row are placed by view fraction, so every cluster and its
+ * label stays inside the viewport, between the header and the line of copy.
+ */
+export function clusterPlaces(n: number, frame: ConstellationFrame): ClusterPlace[] {
+  const out: ClusterPlace[] = [];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + Math.PI / 2;
-    out.push([Math.cos(a) * 3.1, Math.sin(a) * 1.75, Math.sin(a * 2 + 0.6) * 0.9]);
+    const even = i % 2 === 0;
+    if (frame.layout === 'ring') {
+      const a = (i / n) * Math.PI * 2 + Math.PI / 2;
+      out.push({ at: [Math.cos(a) * PENTAGON.rx, Math.sin(a) * PENTAGON.ry, Math.sin(a * 2 + 0.6) * 0.9], label: 1 });
+    } else if (frame.layout === 'column') {
+      const fy = COLUMN_TOP + ((COLUMN_BOTTOM - COLUMN_TOP) * i) / Math.max(1, n - 1);
+      out.push({ at: [((even ? -0.4 : 0.4) * frame.halfSpan) / frame.scale, (fy * HALF_HEIGHT) / frame.scale, even ? 0.35 : -0.35], label: 1 });
+    } else {
+      const fx = n > 1 ? (i / (n - 1)) * 2 - 1 : 0;
+      const dy = 0.4 * CLUSTER_SCALE;
+      out.push({ at: [(fx * 0.78 * frame.halfSpan) / frame.scale, even ? dy : -dy, 0], label: even ? 1 : -1 });
+    }
   }
   return out;
 }
-
-export const CLUSTER_SCALE = 0.85;

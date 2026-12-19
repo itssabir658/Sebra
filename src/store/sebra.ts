@@ -13,6 +13,7 @@ import type { PillarId, ViewMode } from '@/types/sebra';
 export interface SebraState {
   // Discrete
   currentRoute: string;
+  routeQuery: string; // the query string of the current URL, without the leading "?"
   activePillar: PillarId | null;
   viewMode: ViewMode;
   focusedCardId: string | null;
@@ -22,14 +23,19 @@ export interface SebraState {
   bootComplete: boolean; // preloader finished and dismissed
   diving: boolean; // threshold → systems camera dive in progress
   zoomPillar: PillarId | null; // constellation → editorial camera zoom target
+  menuOpen: boolean; // full-screen navigation (below lg)
+  dispatchCount: number; // intake briefs delivered this session; each one fires lock()
   // Transient (never select these in React)
   scrollProgress: number;
   scrollVelocity: number;
   cursorPosition: { x: number; y: number; nx: number; ny: number };
   /** Runway tilt + layout. `t` is tweened by the runway DOM timeline; layout is measured by Runway. */
   runway: RunwayState;
+  /** How many stage windows (transparent sections) are near the viewport; 0 pauses the canvas. */
+  stageWindows: number;
   // Actions
   setRoute(route: string): void;
+  setRouteQuery(query: string): void;
   setViewMode(m: ViewMode): void;
   setActivePillar(p: PillarId | null): void;
   focusCard(id: string | null): void;
@@ -41,6 +47,8 @@ export interface SebraState {
   setDiving(diving: boolean): void;
   zoomToPillar(id: PillarId): void;
   finishZoom(): void;
+  setMenuOpen(open: boolean): void;
+  markDispatched(): void;
 }
 
 export interface RunwayState {
@@ -54,6 +62,7 @@ export interface RunwayState {
 export const sebraStore = createStore<SebraState>()(
   subscribeWithSelector((set) => ({
     currentRoute: '/',
+    routeQuery: '',
     activePillar: null,
     viewMode: 'constellation',
     focusedCardId: null,
@@ -63,14 +72,18 @@ export const sebraStore = createStore<SebraState>()(
     bootComplete: false,
     diving: false,
     zoomPillar: null,
+    menuOpen: false,
+    dispatchCount: 0,
 
     scrollProgress: 0,
     scrollVelocity: 0,
     // Stable object, mutated in place by the single pointer producer.
     cursorPosition: { x: 0, y: 0, nx: 0, ny: 0 },
     runway: { t: 0, height: 0, colWidth: 720, openers: [], version: 0 },
+    stageWindows: 0,
 
     setRoute: (currentRoute) => set({ currentRoute }),
+    setRouteQuery: (routeQuery) => set({ routeQuery }),
     setViewMode: (viewMode) => set({ viewMode }),
     setActivePillar: (activePillar) => set({ activePillar }),
     focusCard: (focusedCardId) => set({ focusedCardId }),
@@ -82,10 +95,12 @@ export const sebraStore = createStore<SebraState>()(
     setDiving: (diving) => set({ diving }),
     zoomToPillar: (id) => set({ zoomPillar: id, activePillar: id }),
     finishZoom: () => set({ zoomPillar: null, viewMode: 'editorial' }),
+    setMenuOpen: (menuOpen) => set({ menuOpen }),
+    markDispatched: () => set((s) => ({ dispatchCount: s.dispatchCount + 1 })),
   })),
 );
 
-type TransientKey = 'scrollProgress' | 'scrollVelocity' | 'cursorPosition' | 'runway';
+type TransientKey = 'scrollProgress' | 'scrollVelocity' | 'cursorPosition' | 'runway' | 'stageWindows';
 type DiscreteState = Omit<SebraState, TransientKey>;
 
 /**
@@ -111,4 +126,10 @@ export function writeCursor(x: number, y: number, w: number, h: number) {
   c.y = y;
   c.nx = (x / w) * 2 - 1;
   c.ny = -((y / h) * 2 - 1);
+}
+
+/** A stage window entered (+1) or left (-1) the viewport. StageWindow is the only producer. */
+export function countStageWindow(delta: 1 | -1) {
+  const s = sebraStore.getState();
+  s.stageWindows = Math.max(0, s.stageWindows + delta);
 }

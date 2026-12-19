@@ -6,13 +6,13 @@ import { sebraStore } from '@/store/sebra';
 import type { SceneId, ViewMode } from '@/types/sebra';
 import { damp, lerp } from '@/lib/math';
 import { gsap, EASE, DUR } from '@/lib/gsap';
-import { ThresholdScene, monolithX } from '@/webgl/scenes/ThresholdScene';
+import { isRunwayRoute } from '@/lib/runway';
+import { ThresholdScene, monolithAnchor } from '@/webgl/scenes/ThresholdScene';
 import { ConstellationScene } from '@/webgl/scenes/ConstellationScene';
 import { BlueprintGridScene } from '@/webgl/scenes/BlueprintGridScene';
 import type { SceneHandle } from '@/webgl/scenes/types';
 import { CSS_CAM_Z, cssFov } from '@/webgl/utils/cameraMatchCss';
-
-const isRunwayRoute = (route: string) => route.startsWith('/systems') || route.startsWith('/work');
+import { CAM_Z, FREE_FOV } from '@/lib/freeCamera';
 
 /** Target opacity of every scene for a route + view mode (§2.1, §4.3). */
 export function sceneTargets(route: string, mode: ViewMode): Record<SceneId, number> {
@@ -23,8 +23,6 @@ export function sceneTargets(route: string, mode: ViewMode): Record<SceneId, num
 }
 
 const SCENE_IDS: SceneId[] = ['threshold', 'constellation', 'blueprint'];
-const FREE_FOV = 35;
-const CAM_Z = 12;
 const DIVE_Z = 0.35; // just behind the monolith's front face
 const ZOOM_DIST = 2.2; // camera distance from a cluster at the end of a zoom
 
@@ -108,11 +106,12 @@ export function SceneDirector({ reducedMotion, compact }: { reducedMotion: boole
     parallax.current.x = damp(parallax.current.x, still ? 0 : c.nx * 0.35, 3, step);
     parallax.current.y = damp(parallax.current.y, still ? 0 : c.ny * 0.2, 3, step);
     const t = dive.current.t;
-    const mx = monolithX(compact);
+    // The dive flies into the monolith wherever this sheet has placed it.
+    const { x: mx, y: my } = monolithAnchor;
     let px = lerp(parallax.current.x, mx, t);
-    let py = lerp(parallax.current.y, 0, t);
+    let py = lerp(parallax.current.y, my, t);
     let pz = lerp(CAM_Z, DIVE_Z, t);
-    lookAt.current.set(lerp(0, mx, t), 0, lerp(0, -10, t));
+    lookAt.current.set(lerp(0, mx, t), lerp(0, my, t), lerp(0, -10, t));
     const zt = zoom.current.t;
     if (zt > 0) {
       const g = zoom.current.target;

@@ -24,13 +24,25 @@ const MINOR = 50;
 const MAJOR = 250;
 const OPENER_CLUSTER = { dx: 70, dv: 80, radius: 56, lift: 46 }; // px, relative to opener top-left
 
+const RAIL_SEGMENT = 500; // px
+
+/**
+ * A line along the runway, from y0 down to y1, as short segments. One segment the
+ * length of the page runs from far in front of the camera to far behind it, and some
+ * rasterizers drop such a line whole instead of clipping it; short segments are either
+ * kept, clipped over a small span or discarded, so the rails always draw.
+ */
+function rail(out: number[], x: number, y0: number, y1: number) {
+  for (let y = y0; y > y1; y -= RAIL_SEGMENT) out.push(x, y, 0, x, Math.max(y - RAIL_SEGMENT, y1), 0);
+}
+
 /** Build every layout-dependent line set, in CSS px (x from column center, y = -v). */
 function buildLayout(height: number, colWidth: number, openers: { v: number }[]) {
   const top = 1200;
   const bottom = -(height + 1200);
   const minor: number[] = [];
   const major: number[] = [];
-  for (let x = -GRID_X; x <= GRID_X; x += MINOR) (x % MAJOR === 0 ? major : minor).push(x, top, 0, x, bottom, 0);
+  for (let x = -GRID_X; x <= GRID_X; x += MINOR) rail(x % MAJOR === 0 ? major : minor, x, top, bottom);
   for (let y = 0; y >= bottom; y -= MINOR) (y % MAJOR === 0 ? major : minor).push(-GRID_X, y, 0, GRID_X, y, 0);
   for (let y = MINOR; y <= top; y += MINOR) (y % MAJOR === 0 ? major : minor).push(-GRID_X, y, 0, GRID_X, y, 0);
 
@@ -39,7 +51,7 @@ function buildLayout(height: number, colWidth: number, openers: { v: number }[])
   const ticks: number[] = [];
   for (const side of [-1, 1]) {
     const x = side * edge;
-    ticks.push(x, 0, 0, x, -height, 0);
+    rail(ticks, x, 0, -height);
     for (let v = 0; v <= height; v += 100) {
       const len = v % 500 === 0 ? 16 : 8;
       ticks.push(x, -v, 0, x + side * len, -v, 0);

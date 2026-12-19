@@ -4,11 +4,12 @@ import { gsap, EASE, DUR } from '@/lib/gsap';
 import { sebraStore, useSebra } from '@/store/sebra';
 import { getLenis } from '@/lib/scroll';
 import { DEPTH_STEP, PERSPECTIVE, RUNWAY_GUTTER, runwayCss, runwayPose } from '@/lib/runway';
+import { constellationFrame } from '@/lib/constellation';
 import { pillars, systemsCopy } from '@/content/pillars';
 import { PillarSection } from '@/components/runway/PillarSection';
+import { RunwayEnd } from '@/components/runway/RunwayEnd';
 import { LeaderLines } from '@/components/runway/LeaderLines';
 import { CardInspector } from '@/components/runway/CardInspector';
-import { MonoLabel } from '@/components/ui/MonoLabel';
 import { REDUCED_MOTION_QUERY } from '@/hooks/useReducedMotion';
 import { TOUCH_QUERY } from '@/hooks/useIsTouch';
 import type { PillarId } from '@/types/sebra';
@@ -76,6 +77,38 @@ export function Runway() {
     };
   }, []);
 
+  // Keyboard focus inside the column. The column is fixed, so the browser cannot bring
+  // a focused card or link into view by itself: scroll the page, which is what moves
+  // the runway. (The stage clips without being a scroll container, so focus cannot
+  // scroll it out of register with the WebGL floor either.)
+  useEffect(() => {
+    const col = column.current!;
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      if (!el.matches(':focus-visible')) return; // a click leaves the page where it is
+      const s = sebraStore.getState();
+      if (s.viewMode === 'constellation' || s.focusedCardId) return;
+      // Blueprint: just past the pivot, where the plane is nearest. Editorial: a third of the way down.
+      const lead = s.viewMode === 'blueprint' ? 220 : window.innerHeight * 0.35;
+      const target = Math.max(0, offsetWithin(el, col) - lead);
+      const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+      getLenis()?.scrollTo(target, reduced ? { immediate: true, force: true } : { duration: DUR.ui, easing: (t: number) => 1 - Math.pow(2, -10 * t), force: true });
+    };
+    col.addEventListener('focusin', onFocus);
+    return () => col.removeEventListener('focusin', onFocus);
+  }, []);
+
+  // The line under the constellation is centred on it, wherever the frame puts it.
+  useEffect(() => {
+    const place = () => {
+      const frame = constellationFrame(document.documentElement.clientWidth, window.innerHeight);
+      if (intro.current) intro.current.style.left = `${frame.centerPx}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, []);
+
   // Per-frame: column transform from (scrollY, t) and active pillar tracking.
   useEffect(() => {
     const col = column.current!;
@@ -140,7 +173,7 @@ export function Runway() {
     <>
       <div ref={spacer} aria-hidden style={{ height: '100svh' }} />
       <div
-        className="pointer-events-none fixed inset-0 overflow-hidden"
+        className="pointer-events-none fixed inset-0 overflow-hidden supports-[overflow:clip]:overflow-clip"
         style={{ perspective: `${PERSPECTIVE}px`, perspectiveOrigin: '50% 50%' }}
       >
         <div
@@ -154,14 +187,16 @@ export function Runway() {
             {pillars.map((p, i) => (
               <PillarSection key={p.id} pillar={p} index={i} />
             ))}
+            <RunwayEnd />
           </div>
         </div>
       </div>
       <div
         ref={intro}
-        className="pointer-events-none fixed bottom-[18vh] left-1/2 w-full max-w-[640px] -translate-x-1/2 px-5 text-center"
+        className="pointer-events-none fixed bottom-[14vh] left-1/2 w-full max-w-[640px] -translate-x-1/2 px-5 text-center"
       >
-        <MonoLabel className="block">{systemsCopy.kicker}</MonoLabel>
+        {/* The sheet's one <h1> (§4.1). The pillar titles on the runway are its <h2>s. */}
+        <h1 className="mono text-mono-xs text-slate">{systemsCopy.kicker}</h1>
         <p className="mono mt-3 text-mono-xs text-ink">{systemsCopy.intro}</p>
       </div>
       <LeaderLines active={mode === 'blueprint'} />

@@ -3,16 +3,25 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap, EASE, DUR } from '@/lib/gsap';
 import { sebraStore } from '@/store/sebra';
 import { getLenis } from '@/lib/scroll';
-import { boot } from '@/content/threshold';
+import { boot } from '@/content/site';
 import { REDUCED_MOTION_QUERY } from '@/hooks/useReducedMotion';
 
-const MIN_MS = 1200;
-const MAX_MS = 3200; // failsafe if WebGL never reports ready (e.g. no GPU)
+// Both are counted from the start of the navigation, not from when this script arrived:
+// the overlay is in the server HTML, so it has been on screen since first paint.
+const MIN_MS = 1200; // shortest the sequence is shown
+const MAX_MS = 2200; // longest it may hold the page; the stage fades in whenever it is ready
+const SESSION_KEY = 'sebra:booted';
 
 /**
  * Boot sequence `SEBRA // 00—100%` (§2.3). Progress is real work only:
  * fonts (20%) + stage mount / shader pre-warm / first frame (80%, from the store).
  * The readout is written straight to the DOM from gsap.ticker.
+ *
+ * It plays once per tab. The inline script in <head> reads sessionStorage before first
+ * paint and adds `.booted`, which keeps this overlay out of the way (globals.css); in
+ * that case boot completes immediately and the page is usable at once. The same script
+ * gives up on a slow connection (`.boot-failsafe`): the sequence never keeps a visitor
+ * from a page that is already readable.
  */
 export function Preloader() {
   const root = useRef<HTMLDivElement>(null);
@@ -22,7 +31,14 @@ export function Preloader() {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    const start = performance.now();
+    const html = document.documentElement.classList;
+    if (html.contains('booted') || html.contains('boot-failsafe')) {
+      try {
+        window.sessionStorage.setItem(SESSION_KEY, '1');
+      } catch {}
+      sebraStore.getState().setBootComplete();
+      return;
+    }
     const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
     let fonts = false;
     let finished = false;
@@ -35,6 +51,9 @@ export function Preloader() {
     const finish = () => {
       finished = true;
       gsap.ticker.remove(tick);
+      try {
+        window.sessionStorage.setItem(SESSION_KEY, '1');
+      } catch {}
       sebraStore.getState().setBootComplete();
       getLenis()?.start();
       const el = root.current;
@@ -47,6 +66,8 @@ export function Preloader() {
         duration: DUR.section,
         ease: EASE.expo,
         delay: 0.15,
+        // Solid while it covers the view, a sheet from the moment it moves (globals.css, §2.4).
+        onStart: () => el.setAttribute('data-wiping', ''),
         onComplete: () => setGone(true),
       });
     };
@@ -54,7 +75,7 @@ export function Preloader() {
     const tick = () => {
       if (finished) return;
       const s = sebraStore.getState();
-      const elapsed = performance.now() - start;
+      const elapsed = performance.now(); // ms since the navigation started
       const real = (fonts ? 20 : 0) + s.bootProgress * 0.8;
       const cap = (elapsed / MIN_MS) * 100;
       shown = Math.min(cap, shown + (real - shown) * 0.12, real);
@@ -83,7 +104,7 @@ export function Preloader() {
       data-sebra-preloader
       role="progressbar"
       aria-label="Loading SEBRA"
-      className="pointer-events-auto fixed inset-0 z-20 flex flex-col items-center justify-center bg-obsidian"
+      className="pointer-events-auto fixed inset-0 z-20 flex-col items-center justify-center bg-sheet"
       style={{ clipPath: 'inset(0% 0% 0% 0%)' }}
     >
       <p className="mono text-mono-sm text-ink">

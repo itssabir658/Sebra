@@ -1,20 +1,19 @@
 'use client';
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { useSceneMaterials } from '@/webgl/scenes/useSceneFade';
 import type { SceneHandle, SceneProps } from '@/webgl/scenes/types';
 import { NodeCluster, type NodeClusterMaterials } from '@/webgl/objects/NodeCluster';
-import { clusterCenters, CLUSTER_SCALE } from '@/webgl/utils/constellation';
+import { clusterPlaces } from '@/webgl/utils/constellation';
+import { CLUSTER_SCALE, LABEL_OFFSET, constellationFrame } from '@/lib/constellation';
 import { pillars } from '@/content/pillars';
 import { sebraStore } from '@/store/sebra';
 import { audio } from '@/lib/audio';
 import { damp, lerp } from '@/lib/math';
 import type { PillarId } from '@/types/sebra';
 import '@/webgl/materials/HairlineMaterial';
-
-const centers = clusterCenters(pillars.length);
 
 /** Active only while /systems shows the constellation and no zoom is running. */
 const interactive = () => {
@@ -25,9 +24,12 @@ const interactive = () => {
 /**
  * Constellation (§4.3 state 1): five pillar clusters of capability nodes linked by
  * hairline edges, mono labels, hover brighten + tick(), click to zoom into a pillar.
+ * The clusters are laid out for the view (lib/constellation.ts): a ring in landscape,
+ * fitted beside the index rail, a zigzag in portrait and a row on a phone held on
+ * its side, so nothing is cut off by an edge or set on top of something else.
  */
 export const ConstellationScene = forwardRef<SceneHandle, SceneProps>(function ConstellationScene(
-  { reducedMotion, compact },
+  { reducedMotion },
   ref,
 ) {
   const group = useRef<THREE.Group>(null);
@@ -55,13 +57,23 @@ export const ConstellationScene = forwardRef<SceneHandle, SceneProps>(function C
     [mats],
   );
 
+  // Laid out for the size of the view; a resize is the only thing that changes it.
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const frame = useMemo(() => constellationFrame(width, height), [width, height]);
+  const places = useMemo(() => clusterPlaces(pillars.length, frame), [frame]);
+  const closed = frame.layout === 'ring'; // the column and the row are paths
+
   const ring = useMemo(() => {
     const pts: number[] = [];
-    centers.forEach((c, i) => pts.push(...c, ...centers[(i + 1) % centers.length]));
+    places.forEach((p, i) => {
+      if (i + 1 < places.length || closed) pts.push(...p.at, ...places[(i + 1) % places.length].at);
+    });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     return g;
-  }, []);
+  }, [places, closed]);
+  useEffect(() => () => ring.dispose(), [ring]);
 
   useFrame((state, dt) => {
     const step = Math.min(dt, 0.05);
@@ -102,12 +114,12 @@ export const ConstellationScene = forwardRef<SceneHandle, SceneProps>(function C
   };
 
   return (
-    <group ref={group} userData={{ sceneId: 'constellation' }} scale={compact ? 0.62 : 1}>
+    <group ref={group} userData={{ sceneId: 'constellation' }} position={[frame.shift, frame.rise, 0]} scale={frame.scale}>
       <lineSegments geometry={ring} renderOrder={2}>
         <hairlineMaterial ref={register} uOpacity={0.06} />
       </lineSegments>
       {pillars.map((p, i) => (
-        <group key={p.id} position={centers[i]}>
+        <group key={p.id} position={places[i].at}>
           <group scale={CLUSTER_SCALE}>
             <NodeCluster
               ref={(g) => {
@@ -124,7 +136,7 @@ export const ConstellationScene = forwardRef<SceneHandle, SceneProps>(function C
             <sphereGeometry args={[1.05, 12, 8]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
           </mesh>
-          <Html portal={portal} position={[0, 1.15, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+          <Html portal={portal} position={[0, places[i].label * LABEL_OFFSET, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
             <div
               ref={(el) => {
                 labelRefs.current[i] = el;
@@ -132,8 +144,14 @@ export const ConstellationScene = forwardRef<SceneHandle, SceneProps>(function C
               className="mono whitespace-nowrap text-mono-xs text-ink"
               style={{ opacity: 0, visibility: 'hidden' }}
             >
-              {`${p.id} // ${p.title}`}
-              <span className="ml-2 text-slate">{String(p.capabilities.length).padStart(2, '0')} NODES</span>
+              {frame.shortLabels ? (
+                `${p.id} // ${p.short}`
+              ) : (
+                <>
+                  {`${p.id} // ${p.title}`}
+                  <span className="ml-2 text-slate">{String(p.capabilities.length).padStart(2, '0')} NODES</span>
+                </>
+              )}
             </div>
           </Html>
         </group>

@@ -90,13 +90,20 @@ export const pillars: Pillar[] = [
 export const pillarById = (id: PillarId) => pillars.find((p) => p.id === id)!;
 
 export const systemsCopy = {
-  kicker: '01 // SYSTEMS',
-  intro: 'Five pillars. Select a cluster to enter it.',
+  kicker: 'SHEET 04 // SYSTEMS',
+  intro: 'Five systems. Select a cluster to enter it.',
   toggles: {
     read: 'READ INDEX',
     constellation: 'CONSTELLATION',
     blueprint: 'BLUEPRINT MODE',
     exit: 'EXIT BLUEPRINT',
     back: 'BACK',
+  },
+  /** The last thing on the runway: where to go once the five systems have been read. */
+  closing: {
+    kicker: '04 // END OF RUNWAY',
+    title: 'End of the runway.',
+    aside: 'A good place to take off.',
+    body: 'Whichever of the five your problem sits in, the first step is the same: tell us where the friction is.',
   },
 } as const;

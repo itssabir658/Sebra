@@ -36,6 +36,24 @@ export function getLenis() {
   return lenis;
 }
 
+const expoOut = (t: number) => 1 - Math.pow(2, -10 * t);
+
+/**
+ * Scroll to an element or to an absolute offset. Clearing the fixed header is the
+ * stylesheet's job (`scroll-padding-top` on the root): Lenis subtracts that value for
+ * element targets and so does the native fallback, so both paths land in the same place
+ * and no offset is added here.
+ */
+export function scrollToTarget(target: HTMLElement | number, immediate = false) {
+  if (!lenis) {
+    if (typeof target === 'number') window.scrollTo({ top: target });
+    else target.scrollIntoView({ block: 'start' });
+    return;
+  }
+  lenis.resize();
+  lenis.scrollTo(target, immediate ? { immediate: true, force: true } : { duration: 1.2, easing: expoOut, force: true });
+}
+
 /** Jump to top without animation (route changes). */
 export function resetScroll() {
   lenis?.scrollTo(0, { immediate: true, force: true });

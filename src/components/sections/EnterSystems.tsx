@@ -6,7 +6,7 @@ import { sebraStore } from '@/store/sebra';
 import { DUR } from '@/lib/gsap';
 import { Bracket } from '@/components/ui/Bracket';
 import { Pip, hairlineClass } from '@/components/ui/HairlineButton';
-import { threshold } from '@/content/threshold';
+import { home } from '@/content/home';
 import { REDUCED_MOTION_QUERY } from '@/hooks/useReducedMotion';
 
 /**
@@ -16,7 +16,7 @@ import { REDUCED_MOTION_QUERY } from '@/hooks/useReducedMotion';
  */
 export function EnterSystems() {
   const router = useRouter();
-  const { label, href } = threshold.cta;
+  const { label, href } = home.systems.action;
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;

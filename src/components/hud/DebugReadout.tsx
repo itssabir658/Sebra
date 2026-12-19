@@ -14,6 +14,7 @@ function Readout() {
       if (!el.current || !d) return;
       el.current.textContent = [
         `STAGE MOUNTS  ${d.stageMounts}`,
+        `STAGE FRAMES  ${d.frames}`,
         `HUD COMMITS   ${d.hudCommits}`,
         `CURSOR COMMITS ${d.cursorCommits}`,
         `ROUTE         ${s.currentRoute}`,
@@ -29,7 +30,7 @@ function Readout() {
     <pre
       ref={el}
       data-sebra-debug
-      className="mono pointer-events-none fixed right-4 bottom-4 border border-hairline bg-obsidian p-3 text-mono-xs text-slate normal-case"
+      className="mono pointer-events-none fixed right-4 bottom-4 border border-hairline bg-sheet p-3 text-mono-xs text-slate normal-case"
     />
   );
 }

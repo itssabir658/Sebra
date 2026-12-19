@@ -1,7 +1,7 @@
 import type { Pillar } from '@/content/pillars';
 import { Card } from '@/components/runway/Card';
 
-export const TONE_CLASSES = ['bg-carbon', 'bg-carbon-2', 'bg-carbon-3', 'bg-carbon-4', 'bg-carbon-5'];
+export const TONE_CLASSES = ['bg-plate', 'bg-plate-2', 'bg-plate-3', 'bg-plate-4', 'bg-plate-5'];
 
 /**
  * One pillar on the runway: opener (space for the WebGL mini constellation, index,
@@ -14,10 +14,10 @@ export function PillarSection({ pillar, index }: { pillar: Pillar; index: number
     <section data-opener={pillar.id} className="relative px-6 pt-10 pb-[24vh]">
       <div className="h-[140px]" aria-hidden />
       <p className="mono text-mono-xs text-slate">{`${pillar.id} // ${pillar.capabilities.length} CAPABILITIES`}</p>
-      <h2 data-opener-title={pillar.id} className="display mt-4 text-h2 font-medium text-ink">
+      <h2 data-opener-title={pillar.id} className="heading-2 mt-4 text-ink">
         {pillar.title}
       </h2>
-      <p className="mt-6 max-w-[48ch] text-lead text-slate">{pillar.summary}</p>
+      <p className="lead mt-6 max-w-[40ch] text-mist">{pillar.summary}</p>
       <ul className="mono mt-8 flex flex-wrap gap-x-5 gap-y-1 text-mono-xs text-slate">
         {pillar.capabilities.map((c) => (
           <li key={c}>{c}</li>
