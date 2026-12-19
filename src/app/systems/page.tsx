@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { CalibrationPage } from '@/components/sections/CalibrationPage';
-import { ModeCalibration } from '@/components/sections/ModeCalibration';
-import { calibration } from '@/content/calibration';
+import { Runway } from '@/components/runway/Runway';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Systems' };
+export const metadata: Metadata = pageMeta({
+  title: 'Systems',
+  description:
+    'The five kinds of system Sebra builds: applied AI and automation, custom software and web, commerce and operations, spatial and proptech, audits and verification.',
+  path: '/systems',
+});
 
 export default function SystemsPage() {
-  return (
-    <CalibrationPage {...calibration.systems}>
-      <ModeCalibration />
-    </CalibrationPage>
-  );
+  return <Runway />;
 }

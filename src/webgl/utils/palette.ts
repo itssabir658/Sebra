@@ -11,7 +11,8 @@ export const palette = {
   'carbon-4': '#0e1014',
   'carbon-5': '#121318',
   ink: '#eae8e3',
-  slate: '#686c75',
+  mist: '#a9acb4',
+  slate: '#80848e',
   signal: '#c4d4e0',
 } as const;
 

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, advance, useThree } from '@react-three/fiber';
+import { gsap } from '@/lib/gsap';
+import { isRunwayRoute } from '@/lib/runway';
 import { SceneDirector } from '@/webgl/SceneDirector';
 import { palette } from '@/webgl/utils/palette';
 import { prewarm } from '@/webgl/utils/prewarm';
@@ -22,14 +24,34 @@ function ProgramCounter() {
   return null;
 }
 
-/** Pause rendering while the tab is hidden (§2.3). */
-function VisibilityGate() {
-  const setFrameloop = useThree((s) => s.setFrameloop);
+/** Frames kept running after the last stage window leaves, so the final state is drawn. */
+const TAIL_FRAMES = 12;
+
+/**
+ * The canvas renders from gsap.ticker, after Lenis has written the scroll position for
+ * the frame, so the DOM runway and the WebGL floor always use the same inputs (§4.3).
+ *
+ * Paused while the tab is hidden, and on editorial sheets while every stage window is
+ * out of reach: panels cover the canvas then, so there is nothing to draw (§2.4).
+ */
+function TickerLoop() {
   useEffect(() => {
-    const onVis = () => setFrameloop(document.hidden ? 'never' : 'always');
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [setFrameloop]);
+    let tail = TAIL_FRAMES;
+    const tick = (time: number) => {
+      if (document.hidden) return;
+      const s = sebraStore.getState();
+      const live = s.stageWindows > 0 || !s.bootComplete || s.diving || isRunwayRoute(s.currentRoute);
+      if (live) tail = TAIL_FRAMES;
+      else if (tail <= 0) return;
+      else tail -= 1;
+      // gsap's ticker time is in seconds, which is what R3F's clock (and every
+      // useFrame delta) expects when the loop is advanced by hand.
+      advance(time);
+      if (DEBUG) bump('frames');
+    };
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, []);
   return null;
 }
 
@@ -72,9 +94,10 @@ export default function Stage() {
   }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+    <div aria-hidden data-stage-root className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <Canvas
         flat
+        frameloop="never"
         dpr={isTouch ? 1 : [1, 1.5]}
         gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
         camera={{ fov: 35, position: [0, 0, 12], near: 0.1, far: 200 }}
@@ -84,7 +107,7 @@ export default function Stage() {
         <color attach="background" args={[palette.obsidian]} />
         <SceneDirector reducedMotion={reducedMotion} compact={isTouch} />
         <Prewarm />
-        <VisibilityGate />
+        <TickerLoop />
         {DEBUG ? <ProgramCounter /> : null}
       </Canvas>
     </div>

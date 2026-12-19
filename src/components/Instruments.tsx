@@ -19,6 +19,8 @@ const STORAGE_KEY = 'sebra:audio';
 export function Instruments() {
   useEffect(() => {
     initScroll();
+    // Tells the failsafe in <head> that hydration arrived (layout.tsx).
+    (window as unknown as { __SEBRA_ALIVE__?: boolean }).__SEBRA_ALIVE__ = true;
     if (DEBUG) (window as unknown as { __SEBRA_STORE__: typeof sebraStore }).__SEBRA_STORE__ = sebraStore;
 
     // Cursor producer: mutate the transient object in place, never set React state.
@@ -43,7 +45,7 @@ export function Instruments() {
 
     const onClick = (e: MouseEvent) => {
       const t = e.target as Element | null;
-      if (t?.closest('[data-magnetic], a, button')) audio.click();
+      if (t?.closest('[data-magnetic], a, button, summary')) audio.click();
     };
     document.addEventListener('click', onClick);
 
@@ -60,6 +62,8 @@ export function Instruments() {
     const unsubMode = sebraStore.subscribe((s) => s.viewMode, () => audio.lock());
     const unsubFocus = sebraStore.subscribe((s) => s.focusedCardId, () => audio.lock());
     const unsubDive = sebraStore.subscribe((s) => s.diving, (d) => d && audio.lock());
+    const unsubMenu = sebraStore.subscribe((s) => s.menuOpen, () => audio.lock());
+    const unsubDispatch = sebraStore.subscribe((s) => s.dispatchCount, () => audio.lock());
 
     const drone = () => audio.updateDrone(sebraStore.getState().scrollVelocity);
     gsap.ticker.add(drone);
@@ -70,6 +74,8 @@ export function Instruments() {
       unsubMode();
       unsubFocus();
       unsubDive();
+      unsubMenu();
+      unsubDispatch();
       document.removeEventListener('click', onClick);
       window.removeEventListener('pointerdown', unlock, { capture: true });
       window.removeEventListener('keydown', unlock, { capture: true });

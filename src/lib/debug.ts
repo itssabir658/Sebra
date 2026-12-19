@@ -12,12 +12,14 @@ export interface SebraDebug {
   pageCommits: number;
   /** Compiled shader programs (gl.info.programs.length); must not grow after boot. */
   programs: number;
+  /** Canvas frames drawn; must stand still while no stage window is in reach (§2.4). */
+  frames: number;
 }
 
 export function debugBag(): SebraDebug | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as { __SEBRA__?: SebraDebug };
-  w.__SEBRA__ ??= { stageMounts: 0, hudCommits: 0, cursorCommits: 0, pageCommits: 0, programs: 0 };
+  w.__SEBRA__ ??= { stageMounts: 0, hudCommits: 0, cursorCommits: 0, pageCommits: 0, programs: 0, frames: 0 };
   return w.__SEBRA__;
 }
 

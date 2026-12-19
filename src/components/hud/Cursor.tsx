@@ -7,7 +7,7 @@ import { lerp, pad4 } from '@/lib/math';
 import { useIsTouch } from '@/hooks/useIsTouch';
 import { bump } from '@/lib/debug';
 
-const LABELS: Record<string, string> = { text: '[ READ ]', drag: '[ DRAG ]', inspect: '[ INSPECT ]' };
+const LABELS: Record<string, string> = { text: '[ READ ]', drag: '[ DRAG ]', inspect: '[ INSPECT ]', open: '[ OPEN ]', select: '[ SELECT ]' };
 const ARM = 8; // bracket arm length in px
 const IDLE = 11; // bracket offset from the reticle center when unlocked
 const PULL = 6; // max px the crosshair is pulled toward a locked element's center

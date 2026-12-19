@@ -1,10 +1,7 @@
 /* Hairline line material: flat color, per-scene dissolve via uFade. */
 export const hairlineVertex = /* glsl */ `
-  varying float vDepth;
   void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vDepth = -mv.z;
-    gl_Position = projectionMatrix * mv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
@@ -14,10 +11,12 @@ export const hairlineFragment = /* glsl */ `
   uniform float uFade;      // 0..1 scene crossfade, driven by SceneDirector
   uniform float uFogNear;
   uniform float uFogFar;
-  varying float vDepth;
   void main() {
-    // Distance falloff keeps far geometry quieter than near geometry.
-    float fog = 1.0 - smoothstep(uFogNear, uFogFar, vDepth);
+    // Distance falloff keeps far geometry quieter than near geometry. View depth is
+    // reconstructed per fragment (1/w), so long lines that cross the near plane
+    // (runway floor) don't get a wrongly interpolated depth.
+    float depth = 1.0 / gl_FragCoord.w;
+    float fog = 1.0 - smoothstep(uFogNear, uFogFar, depth);
     gl_FragColor = vec4(uColor, uOpacity * uFade * fog);
     // Uniform colors are linear (THREE.Color); encode to the sRGB output like built-in materials.
     #include <colorspace_fragment>
